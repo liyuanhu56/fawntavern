@@ -89,13 +89,16 @@ internal object CacheBreakpointPolicy {
             .takeIf { it >= 0 } ?: 0
 
         return messages.mapIndexed { index, original ->
-            var message = JSONObject(original.toString())
+            val message = JSONObject(original.toString())
             val isAnchor = index == firstUserIndex
             val isRolling = index == lastIndex
             when {
+                // 首条 user 同时是锚点和末条：只放一个断点（一条消息至多一个）
                 isRolling && isAnchor -> withCacheBreakpoint(withCacheHead(message, ttl), ttl)
+                // 末条 = 滚动标记：每轮写一次缓存，下一轮从这里读
                 isRolling -> withCacheBreakpoint(message, ttl)
-                isAnchor -> withCacheHead(message, ttl)
+                // 首条 user = 稳定锚点：对话增长时它的字节不变，前缀永久命中
+                isAnchor -> withCacheBreakpoint(message, ttl)
                 else -> message
             }
         }
