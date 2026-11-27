@@ -43,9 +43,8 @@ class MemoryExtractorTest {
     @Test
     fun `garbage yields nothing`() {
         assertTrue(MemoryExtractor.parse("完全不是 json").isEmpty())
-        assertTrue(MemoryExtractor.parse("{ broken json").
-
-            isEmpty())
+        assertTrue(MemoryExtractor.parse("{ broken json").isEmpty())
+        assertTrue(MemoryExtractor.parse("{}").isEmpty())
     }
 
     @Test
