@@ -62,6 +62,6 @@ object VectorMath {
         var cjk = 0
         var other = 0
         for (c in text) if (CjkTokenizer.isCjk(c)) cjk++ else other++
-        return (cjk + other / 4 + 1).coerceAtLeast(1)
+        return (cjk + other / 4).coerceAtLeast(if (cjk + other > 0) 1 else 0)
     }
 }

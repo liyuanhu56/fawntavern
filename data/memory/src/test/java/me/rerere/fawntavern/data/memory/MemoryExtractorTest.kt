@@ -69,8 +69,10 @@ class MemoryExtractorTest {
             ),
             limit = 2,
         )
+        // 第 1、2 条折叠后同为「用户 喜欢 下雨天」，distinct 只留一条；余下名额由 long 补足
         assertEquals(2, items.size)
         assertEquals("用户 喜欢 下雨天", items[0].content)
+        assertEquals(MemoryType.EPISODIC, items[1].type)
         assertTrue(items[1].content.length <= 240)
     }
 

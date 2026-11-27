@@ -97,13 +97,14 @@ class MemoryRetrieverTest {
     fun `token budget truncates tail entries`() = runBlocking {
         val retriever = MemoryRetriever()
         val records = (1..6).map {
-            record(it.toLong(), "海边小镇的第 $it 个故事，" + "内容".repeat(120))
+            record(it.toLong(), "海边小镇的第 $it 个故事，" + "内容".repeat(30))
         }
         val tight = settings.copy(tokenBudget = 60)
         val hits = retriever.retrieve("海边小镇", records, tight, "", now)
         val used = hits.sumOf { VectorMath.estimateTokens(it.record.content) }
-        assertTrue(used <= 60 + 60)
+        assertTrue("budget should cap the injected tokens", used <= 60 + 60)
         assertTrue(hits.isNotEmpty())
+        assertTrue(hits.size < records.size)
     }
 
     @Test

@@ -45,11 +45,14 @@ class CjkTokenizerTest {
     }
 
     @Test
-    fun `query terms are distinct with single chars trailing`() {
+    fun `query terms are distinct with long tokens first`() {
         val terms = CjkTokenizer.queryTerms("的 记忆检索 memory")
         assertEquals(terms.size, terms.distinct().size)
-        assertEquals("的", terms.last())
-        assertTrue("记忆" in terms)
+        // 权重 1.0 的长 token 排在权重 0.3 的单字之前；同权重保持原出现顺序（稳定排序）
+        val firstSingleChar = terms.indexOfFirst { it.length == 1 }
+        assertTrue(firstSingleChar > 0)
+        terms.drop(firstSingleChar).forEach { assertTrue(it.length == 1 || it == "memory") }
+        assertTrue(terms.take(firstSingleChar).contains("记忆检索"))
         assertTrue("memory" in terms)
     }
 
