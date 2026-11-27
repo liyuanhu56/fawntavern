@@ -74,67 +74,67 @@ fun MemoryScreen(onBack: () -> Unit) {
             SwitchField(
                 label = stringResource(R.string.memory_enable),
                 checked = settings.enabled,
-                onChange = { patch { it.copy(enabled = it) } },
+                onChange = { value -> patch { it.copy(enabled = value) } },
             )
             SwitchField(
                 label = stringResource(R.string.memory_auto_extract),
                 checked = settings.autoExtract,
-                onChange = { patch { it.copy(autoExtract = it) } },
+                onChange = { value -> patch { it.copy(autoExtract = value) } },
             )
 
             SectionHeader(stringResource(R.string.memory_section_recall))
             NumberField(
                 label = stringResource(R.string.memory_rag_limit),
                 value = settings.ragLimit.toFloat(),
-                onChange = { patch { it.copy(ragLimit = it.toInt()) } },
+                onChange = { value -> patch { it.copy(ragLimit = value.toInt()) } },
             )
             NumberField(
                 label = stringResource(R.string.memory_token_budget),
                 value = settings.tokenBudget.toFloat(),
-                onChange = { patch { it.copy(tokenBudget = it.toInt()) } },
+                onChange = { value -> patch { it.copy(tokenBudget = value.toInt()) } },
             )
             SliderField(
                 label = stringResource(R.string.memory_threshold),
                 value = settings.similarityThreshold,
                 min = 0f,
                 max = 0.9f,
-                onChange = { patch { it.copy(similarityThreshold = it) } },
+                onChange = { value -> patch { it.copy(similarityThreshold = value) } },
             )
             SwitchField(
                 label = stringResource(R.string.memory_char_scope),
                 checked = settings.charScoped,
-                onChange = { patch { it.copy(charScoped = it) } },
+                onChange = { value -> patch { it.copy(charScoped = value) } },
             )
             SwitchField(
                 label = stringResource(R.string.memory_logging),
                 checked = settings.logging,
-                onChange = { patch { it.copy(logging = it) } },
+                onChange = { value -> patch { it.copy(logging = value) } },
             )
 
             SectionHeader(stringResource(R.string.memory_section_extract))
             PlainField(
                 label = stringResource(R.string.memory_extraction_model),
                 value = settings.extractionModelId,
-                onValueChange = { patch { it.copy(extractionModelId = it.trim()) } },
+                onValueChange = { value -> patch { it.copy(extractionModelId = value.trim()) } },
             )
             SliderField(
                 label = stringResource(R.string.memory_half_life),
                 value = settings.episodicHalfLifeDays,
                 min = 1f,
                 max = 90f,
-                onChange = { patch { it.copy(episodicHalfLifeDays = it) } },
+                onChange = { value -> patch { it.copy(episodicHalfLifeDays = value) } },
             )
 
             SectionHeader(stringResource(R.string.memory_section_vector))
             SwitchField(
                 label = stringResource(R.string.memory_embedding_enable),
                 checked = settings.embeddingEnabled,
-                onChange = { patch { it.copy(embeddingEnabled = it) } },
+                onChange = { value -> patch { it.copy(embeddingEnabled = value) } },
             )
             PlainField(
                 label = stringResource(R.string.memory_embedding_model),
                 value = settings.embeddingModel,
-                onValueChange = { patch { it.copy(embeddingModel = it.trim()) } },
+                onValueChange = { value -> patch { it.copy(embeddingModel = value.trim()) } },
             )
 
             Text(
