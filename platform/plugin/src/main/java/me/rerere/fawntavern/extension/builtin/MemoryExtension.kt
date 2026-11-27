@@ -29,11 +29,17 @@ import org.json.JSONObject
  * 这样系统提示 / 角色卡 / 世界书 / 摘要构成的前缀字节完全不动，每轮都能命中 prompt cache；
  * 变化的只有尾部那一小段记忆列表。
  *
- * 写入：生成结束后把新对话压成 FACT/EPISODIC 条目（水位 coveredUpTo 前进，重复消息不重复抽）。
+ * 写入时机：**跟着压缩走**（与 cicatavern 同款）—— 摘要扩展折叠掉一段历史后，
+ * 本扩展把**刚被折叠的那段原文**抽成 FACT/EPISODIC 条目。这样记忆簿记的是
+ * "已经离开上下文、但值得记住的事"，而不是每轮都往库里灌，噪音低得多。
+ * 摘要扩展没开时退回"每轮抽"（可在设置里切换）。
  */
 object MemoryExtension : Extension, PromptContributor, GenerationLifecycle {
 
     const val ID = "builtin.memory"
+
+    /** 摘要扩展的 id：读它的会话状态，判断刚折叠了多少轮 */
+    private const val SUMMARIZE_ID = "builtin.summarize"
 
     override val info = ExtensionInfo(
         id = ID,
@@ -54,6 +60,17 @@ object MemoryExtension : Extension, PromptContributor, GenerationLifecycle {
 
     private fun encodeState(state: State): String =
         JSONObject().put("coveredUpTo", state.coveredUpTo).toString()
+
+    /** 摘要扩展的状态：折叠到第几条、当前摘要字数 */
+    private data class SummaryState(val covered: Int = 0, val chars: Int = 0)
+
+    private fun parseSummaryState(blob: String?): SummaryState =
+        if (blob.isNullOrBlank()) SummaryState() else try {
+            val o = JSONObject(blob)
+            SummaryState(o.optInt("covered", 0), o.optString("summary").length)
+        } catch (_: Exception) {
+            SummaryState()
+        }
 
     override suspend fun contribute(ctx: PromptContext): PromptContribution {
         if (!MemoryStore.settings.enabled) return PromptContribution.EMPTY
@@ -82,14 +99,21 @@ object MemoryExtension : Extension, PromptContributor, GenerationLifecycle {
         if (!settings.enabled || !settings.autoExtract) return
         val session = ctx.session
         if (session.messages.isEmpty()) return
+
         val state = parseState(ctx.extState)
         val from = state.coveredUpTo.coerceIn(0, session.messages.size)
-        if (from >= session.messages.size) return
-        val fresh = session.messages.drop(from)
+
+        // 压缩优先：摘要扩展刚折叠到 covered，那段 [from, covered) 就是"离开上下文但值得记住"的原文
+        val summary = parseSummaryState(ctx.session.extState[SUMMARIZE_ID])
+        val compactMode = settings.extractOnCompact && summary.covered > from
+        val until = if (compactMode) summary.covered.coerceAtMost(session.messages.size) else session.messages.size
+
+        if (until <= from) return
+        val fresh = session.messages.subList(from, until)
             .filter { it.role == "user" || it.role == "assistant" }
             .filter { it.content.isNotBlank() }
         if (fresh.isEmpty()) {
-            services.saveExtState(session.id, ID, encodeState(State(session.messages.size)))
+            services.saveExtState(session.id, ID, encodeState(State(until)))
             return
         }
 
@@ -133,7 +157,7 @@ object MemoryExtension : Extension, PromptContributor, GenerationLifecycle {
         services.saveExtState(
             session.id,
             ID,
-            encodeState(State(session.messages.size)),
+            encodeState(State(until)),
         )
     }
 

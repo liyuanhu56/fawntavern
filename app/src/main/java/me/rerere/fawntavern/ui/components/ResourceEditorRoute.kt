@@ -32,6 +32,20 @@ internal fun <T> ResourceEditorRoute(
             Result.failure(error)
         }
     }
+    // 诊断：进入/离开/加载结果各打一条，排查"退出后再进闪一下"这类组合恢复问题
+    LaunchedEffect(name) {
+        SafeLog.warn("ResourceEditor", "route_enter: $name")
+    }
+    LaunchedEffect(loaded) {
+        SafeLog.warn(
+            "ResourceEditor",
+            "route_state: $name -> " + when {
+                loaded == null -> "loading"
+                loaded.isSuccess -> "success"
+                else -> "failure: " + loaded.exceptionOrNull()?.message
+            },
+        )
+    }
     BackHandler(onBack = onBack)
     val result = loaded
     if (result == null) {

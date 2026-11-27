@@ -15,8 +15,14 @@ data class MemorySettings(
     val tokenBudget: Int = 800,
     /** EPISODIC 记忆的时间衰减半衰期（天）；越大衰减越慢。 */
     val episodicHalfLifeDays: Float = 14f,
-    /** 生成结束后自动抽取新记忆。 */
+    /** 自动抽取新记忆（关掉后只召回、不写入）。 */
     val autoExtract: Boolean = true,
+    /**
+     * 抽取时机：true = 跟着压缩走（摘要扩展折叠掉一段历史后才抽，
+     * 记的是"已离开上下文但值得记住的事"，噪音低，与 cicatavern 同款）；
+     * false = 每轮生成后都抽（更及时，但记忆库容易灌水）。
+     */
+    val extractOnCompact: Boolean = true,
     /** 抽取用模型；空 = 跟随当前会话模型。 */
     val extractionModelId: String = "",
     /** 是否启用语义通道（需要 embedding 提供商）。 */
@@ -49,6 +55,7 @@ object MemorySettingsStore {
     private const val K_TOKEN_BUDGET = "tokenBudget"
     private const val K_HALF_LIFE = "episodicHalfLifeDays"
     private const val K_AUTO_EXTRACT = "autoExtract"
+    private const val K_EXTRACT_ON_COMPACT = "extractOnCompact"
     private const val K_EXTRACTION_MODEL = "extractionModelId"
     private const val K_EMBEDDING_ENABLED = "embeddingEnabled"
     private const val K_EMBEDDING_MODEL = "embeddingModel"
@@ -65,6 +72,7 @@ object MemorySettingsStore {
             tokenBudget = prefs.getInt(K_TOKEN_BUDGET, defaults.tokenBudget),
             episodicHalfLifeDays = prefs.getFloat(K_HALF_LIFE, defaults.episodicHalfLifeDays),
             autoExtract = prefs.getBoolean(K_AUTO_EXTRACT, defaults.autoExtract),
+            extractOnCompact = prefs.getBoolean(K_EXTRACT_ON_COMPACT, defaults.extractOnCompact),
             extractionModelId = prefs.getString(K_EXTRACTION_MODEL, defaults.extractionModelId) ?: "",
             embeddingEnabled = prefs.getBoolean(K_EMBEDDING_ENABLED, defaults.embeddingEnabled),
             embeddingModel = prefs.getString(K_EMBEDDING_MODEL, defaults.embeddingModel) ?: "",
@@ -83,6 +91,7 @@ object MemorySettingsStore {
             .putInt(K_TOKEN_BUDGET, s.tokenBudget)
             .putFloat(K_HALF_LIFE, s.episodicHalfLifeDays)
             .putBoolean(K_AUTO_EXTRACT, s.autoExtract)
+            .putBoolean(K_EXTRACT_ON_COMPACT, s.extractOnCompact)
             .putString(K_EXTRACTION_MODEL, s.extractionModelId)
             .putBoolean(K_EMBEDDING_ENABLED, s.embeddingEnabled)
             .putString(K_EMBEDDING_MODEL, s.embeddingModel)

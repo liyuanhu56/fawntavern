@@ -14,6 +14,7 @@ import me.rerere.fawntavern.data.resourceId
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import me.rerere.fawntavern.data.resource.PngMetadataReader
 
 object WorldBookRepository {
 
@@ -48,12 +49,17 @@ object WorldBookRepository {
     }
 
     suspend fun import(context: Context, uri: Uri): WorldBook = withContext(Dispatchers.IO) {
-        val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw IllegalStateException("无法读取文件")
-        val json = JSONObject(text)
+        // 世界书可能是纯 JSON，也可能是 PNG：
+        // - 角色卡 PNG 内嵌 character_book
+        // - PNG 里直接放世界书 JSON（worldbook / character_book 等关键字）
+        val jsonText = PngMetadataReader.extractWorldBookJson(bytes)
+            ?: throw IllegalStateException("无法解析世界书，请确认是 JSON 或 PNG 格式")
+        val json = JSONObject(jsonText)
         val fallback = "worldbook_${System.currentTimeMillis()}"
         val requestedName = JsonFileDir.queryDisplayName(context, uri)
-            ?.removeSuffix(".json")?.takeIf { it.isNotBlank() }
+            ?.substringBeforeLast('.')?.takeIf { it.isNotBlank() }
             ?: json.optString("name", "").takeIf { it.isNotBlank() }
             ?: fallback
         val name = writeMutex.withLock {
