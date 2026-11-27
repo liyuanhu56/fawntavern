@@ -629,7 +629,7 @@
 
     <!-- Extensions -->
     <string name="extensions">Extensions</string>
-    <string name="memory_title">Memory & RAG</string>
+    <string name="memory_title">Memory &amp; RAG</string>
     <string name="memory_enable">Enable memory recall</string>
     <string name="memory_auto_extract">Extract memories after each generation</string>
     <string name="memory_char_scope">Restrict recall to this character plus global memories</string>
