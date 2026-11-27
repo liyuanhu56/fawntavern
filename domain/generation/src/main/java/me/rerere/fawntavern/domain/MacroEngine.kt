@@ -636,6 +636,8 @@ internal class MacroRuntime(
     val original get() = context.original
     val now get() = context.now
     val random get() = context.random
+    val stableRandom get() = context.stableRandom
+    val timeBucketMinutes get() = context.timeBucketMinutes
 
     fun variable(global: Boolean, name: String): String? = context.variables.get(global, name)
     fun hasVariable(global: Boolean, name: String): Boolean = context.variables.contains(global, name)
@@ -729,7 +731,7 @@ internal class MacroRuntime(
      * 粒度 = 0（默认）时原样返回，行为与旧版一致。
      */
     fun buckered(at: ZonedDateTime): ZonedDateTime {
-        val minutes = context.timeBucketMinutes
+        val minutes = timeBucketMinutes
         if (minutes <= 1) return at
         val floored = (at.minute / minutes) * minutes
         return at.withMinute(floored).withSecond(0).withNano(0)

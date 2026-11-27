@@ -149,8 +149,8 @@ internal object CacheBreakpointPolicy {
     fun countBreakpoints(message: JSONObject): Int {
         val content = message.opt("content") ?: return if (message.has("cache_control")) 1 else 0
         return when (content) {
-            is JSONArray -> content.count { el ->
-                el is JSONObject && el.has("cache_control")
+            is JSONArray -> (0 until content.length()).count { i ->
+                content.optJSONObject(i)?.has("cache_control") == true
             }
             else -> if (message.has("cache_control")) 1 else 0
         }
