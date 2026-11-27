@@ -57,10 +57,24 @@ object SummarizeExtension : Extension, PromptContributor, GenerationLifecycle {
     data class Config(
         val auto: Boolean = true,
         val keepRecent: Int = 20,       // 最近 N 条保留原样、不进摘要
-        val targetTokens: Int = 800,    // 摘要目标长度
-        val triggerTokens: Int = 2500,  // 待压缩历史超过此 token 才触发（省调用）
+        val targetTokens: Int = 2000,   // 摘要目标长度（默认约 2000 字）
+        /**
+         * 触发阈值（token）。0 = 自动：按上下文窗口的 80% 算，留 20% 给输出
+         * （移植自 AndroidHarness AutoCompaction.threshold 的做法）。
+         */
+        val triggerTokens: Int = 0,
+        /** 上下文窗口（token），用于"自动"档算阈值；0 = 用预设里的 maxContext。 */
+        val contextTokens: Int = 0,
         val modelId: String = "",       // 摘要用模型 "providerId::modelId"（空 = 当前会话模型）
-    )
+    ) {
+        /** 自动档阈值：窗口减去回复预留（至少窗口的 5%，至多一半）。 */
+        fun threshold(contextLimit: Int, outputTokens: Int): Int {
+            if (triggerTokens > 0) return triggerTokens
+            val available = (contextTokens.takeIf { it > 0 } ?: contextLimit).coerceAtLeast(1)
+            val reserve = maxOf(available / 20, outputTokens.coerceAtLeast(0)).coerceAtMost(available / 2)
+            return (available - reserve).coerceAtLeast(1)
+        }
+    }
 
     fun parseConfig(blob: String): Config =
         if (blob.isBlank()) Config() else try {
@@ -71,6 +85,7 @@ object SummarizeExtension : Extension, PromptContributor, GenerationLifecycle {
                 keepRecent = o.optInt("keepRecent", d.keepRecent),
                 targetTokens = o.optInt("targetTokens", d.targetTokens),
                 triggerTokens = o.optInt("triggerTokens", d.triggerTokens),
+                contextTokens = o.optInt("contextTokens", d.contextTokens),
                 modelId = o.optString("modelId", d.modelId),
             )
         } catch (_: Exception) {
@@ -82,6 +97,7 @@ object SummarizeExtension : Extension, PromptContributor, GenerationLifecycle {
         .put("keepRecent", c.keepRecent)
         .put("targetTokens", c.targetTokens)
         .put("triggerTokens", c.triggerTokens)
+        .put("contextTokens", c.contextTokens)
         .put("modelId", c.modelId)
         .toString()
 
@@ -105,7 +121,11 @@ object SummarizeExtension : Extension, PromptContributor, GenerationLifecycle {
         if (end <= state.coveredUpTo) return                     // 没有新的可折叠历史
         val chunk = msgs.subList(state.coveredUpTo, end).filter { !it.isHidden && it.content.isNotBlank() }
         if (chunk.isEmpty()) return
-        if (chunk.sumOf { TokenEstimator.estimate(it.content) } < cfg.triggerTokens.coerceAtLeast(1)) return
+        // 自动档阈值：上下文窗口的 80%（留 20% 给输出）。旧配置里显式填了值的一律沿用。
+        val contextLimit = ctx.config.let { parseConfig(it).let { c -> c.contextTokens } }
+            .takeIf { it > 0 } ?: ctx.session.messages.size * 64  // 没有 contextTokens 时按消息数粗估
+        val triggerAt = cfg.threshold(contextLimit, 1_024)
+        if (chunk.sumOf { TokenEstimator.estimate(it.content) } < triggerAt) return
 
         val convo = chunk.joinToString("\n") { m ->
             val who = if (m.role == "assistant") ctx.charName.ifBlank { "Character" }

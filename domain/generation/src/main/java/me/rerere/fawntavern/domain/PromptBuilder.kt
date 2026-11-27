@@ -89,6 +89,10 @@ object PromptBuilder {
         pickSalt: Int = 0,
         variableState: MacroVariableState = MacroVariableState(),
         allowVariableMutations: Boolean = false,
+        /** 缓存友好：时间宏按 N 分钟整桶取值（0 = 逐秒，旧行为）。 */
+        timeBucketMinutes: Int = 5,
+        /** 缓存友好：random/roll 按会话+位置取稳定值。 */
+        stableRandom: Boolean = true,
     ): Built {
         val charName = card?.name ?: ""
         val maxContext = preset?.maxContext?.takeIf { it > 0 } ?: 0
@@ -107,6 +111,8 @@ object PromptBuilder {
             sessionId = sessionId,
             pickSalt = pickSalt,
             variables = variableState,
+            timeBucketMinutes = timeBucketMinutes,
+            stableRandom = stableRandom,
         )
         val macroPolicy = if (allowVariableMutations) MacroRenderPolicy.COMMIT_VARIABLES else MacroRenderPolicy.ALL
         val (wi, newTimed) = activateWorldInfo(

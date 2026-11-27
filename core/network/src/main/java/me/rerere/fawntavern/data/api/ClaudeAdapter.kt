@@ -18,6 +18,11 @@ internal object ClaudeAdapter : ProviderAdapter {
         val merged = mergeConsecutive(rest.map { if (it.role == "system") it.copy(role = "user") else it })
         // Claude 要求消息以 user 开头，去掉开头的 assistant 消息（如角色开场白）
         val msgs = merged.dropWhile { it.role != "user" }
+val ttl = if (model.bodies.any { it.key == "cache_ttl" && it.value == "1h" }) {
+            CacheBreakpointPolicy.Ttl.ONE_HOUR
+        } else {
+            CacheBreakpointPolicy.Ttl.FIVE_MINUTES
+        }
         val level = params?.reasoning ?: ReasoningLevel.AUTO
         val adaptive = useAdaptiveThinking(model.id)
         // budget_tokens 必须小于 max_tokens，预算比上限还大时把上限抬起来（否则整个请求被拒）
@@ -47,7 +52,12 @@ internal object ClaudeAdapter : ProviderAdapter {
                 else -> put("thinking", JSONObject()
                     .put("type", "enabled").put("budget_tokens", level.budgetTokens))
             }
-            if (system.isNotBlank()) put("system", system)
+            // system 是前缀里最大的一块，优先打上断点（Anthropic 上限 4 个/请求：
+            // system + 首 user 锚 + 末条滚动 + cacheHead 正好 4 个）
+            val systemWithCache = CacheBreakpointPolicy.withSystemBreakpoint(
+                system = system, present = system.isNotBlank(), ttl = ttl,
+            )
+            if (system.isNotBlank()) put("system", systemWithCache)
             // 服务端搜索工具与 App 函数工具同为 tools 数组成员，可以并存
             val toolArr = JSONArray()
             if (BuiltInTool.SEARCH in model.tools) {
@@ -63,7 +73,12 @@ internal object ClaudeAdapter : ProviderAdapter {
             }
             if (toolArr.length() > 0) put("tools", toolArr)
             put("messages", JSONArray().apply {
-                msgs.forEach { m -> encodeMessage(m).forEach { put(it) } }
+                CacheBreakpointPolicy.apply(
+                    messages = msgs.flatMap { encodeMessage(it) }.map { JSONObject(it.toString()) },
+                    ttl = ttl,
+                    // 深度注入块（depthInjections）在本轮之后仍会重算，不当 tail 处理；
+                    // 轮内临时块由调用方通过 tailFlags 标注，此处无标注即全部相对稳定。
+                ).forEach { put(it) }
             })
             applyCustomBodies(model)
         }

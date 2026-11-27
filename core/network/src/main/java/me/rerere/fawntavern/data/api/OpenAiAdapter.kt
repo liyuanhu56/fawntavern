@@ -55,6 +55,10 @@ internal object OpenAiAdapter : ProviderAdapter {
             put("messages", JSONArray().apply {
                 messages.forEach { m -> encodeMessage(m).forEach { put(it) } }
             })
+            // prompt_cache_key：同会话同键，服务商才认这段前缀是"同一段"。
+            // 只在已知支持的 host 上加，其他网关可能直接拒掉该字段（上游 issue #42）。
+            PromptCacheKeyPolicy.keyFor(provider.baseUrl, messages.firstOrNull()?.cacheKey ?: "")
+                ?.let { put("prompt_cache_key", it) }
             applyCustomBodies(model)
         }
         // 流式工具调用按 index 分片到达（id/name 只在首片，arguments 逐片追加），此处累积拼装

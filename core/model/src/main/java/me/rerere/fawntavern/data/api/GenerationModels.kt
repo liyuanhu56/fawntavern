@@ -10,6 +10,12 @@ data class ApiMessage(
     val images: List<ApiImage> = emptyList(),
     val toolCalls: List<ApiToolCall> = emptyList(),
     val rawBlocks: String = "",
+    /**
+     * 提示缓存路由键（OpenAI 的 prompt_cache_key / OpenRouter 的粘性路由）。
+     * 组装侧填会话 id；空 = 不加字段。非序列化字段，不进历史存储。
+     */
+    @kotlinx.serialization.Transient
+    val cacheKey: String = "",
 )
 
 /** 模型发起的工具调用，以及应用执行后回传给模型的结果。 */

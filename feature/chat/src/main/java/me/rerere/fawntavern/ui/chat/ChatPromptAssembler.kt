@@ -119,6 +119,10 @@ class ChatPromptAssembler(
             pickSalt = request.generationMessage.alts.size,
             variableState = variableState,
             allowVariableMutations = request.commitVariables,
+            // 缓存友好开关：时间宏按 5 分钟整桶、random/roll 按会话+位置取稳定值，
+            // 让前缀字节不随每轮变化（provider 侧 prompt cache 常命中）。
+            timeBucketMinutes = 5,
+            stableRandom = true,
         )
         return Result(
             built = built,
@@ -127,7 +131,7 @@ class ChatPromptAssembler(
                 history = promptHistory,
                 baseDir = environment.filesDir(),
                 mutateLastUserMessage = request.commitVariables,
-            ),
+            ).map { it.copy(cacheKey = request.session.id) },
             variableState = variableState,
         )
     }
