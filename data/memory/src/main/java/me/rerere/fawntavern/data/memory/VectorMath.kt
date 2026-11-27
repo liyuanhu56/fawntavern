@@ -56,12 +56,16 @@ object VectorMath {
         return values.map { (it.toFloat() / norm.toFloat()) }
     }
 
-    /** 粗估 token 数：CJK 约 1 token/字，拉丁约 1 token/4 字符。 */
+    /** 粗估 token 数：CJK 约 1 token/字，拉丁约 1 token/4 字符；纯空白/标点视为 0。 */
     fun estimateTokens(text: String): Int {
-        if (text.isEmpty()) return 0
         var cjk = 0
         var other = 0
-        for (c in text) if (CjkTokenizer.isCjk(c)) cjk++ else other++
-        return (cjk + other / 4).coerceAtLeast(if (cjk + other > 0) 1 else 0)
+        for (c in text) {
+            when {
+                CjkTokenizer.isCjk(c) -> cjk++
+                c.isLetterOrDigit() -> other++
+            }
+        }
+        return cjk + other / 4
     }
 }

@@ -64,6 +64,8 @@ class VectorMathTest {
         val cjk = VectorMath.estimateTokens("记忆记忆")
         assertEquals(4, cjk)
         assertTrue(VectorMath.estimateTokens("memory memory") > 0)
+        // 纯空白/标点不算字符，估值为 0（调用方只对真实内容做预算）
         assertEquals(0, VectorMath.estimateTokens(" "))
+        assertEquals(0, VectorMath.estimateTokens("，！"))
     }
 }

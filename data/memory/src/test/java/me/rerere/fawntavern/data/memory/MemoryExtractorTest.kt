@@ -59,7 +59,7 @@ class MemoryExtractorTest {
 
     @Test
     fun `sanitize collapses whitespace caps length and dedups`() {
-        val long = "x".repeat(10) + "\n\t" + "y".repeat(400)
+        val long = "x".repeat(20) + "\n\t" + "y".repeat(210).let { "$it\n\n extra" }
         val items = MemoryExtractor.sanitize(
             listOf(
                 MemoryExtractor.Item(MemoryType.FACT, "  用户  喜欢\n下雨天  "),
