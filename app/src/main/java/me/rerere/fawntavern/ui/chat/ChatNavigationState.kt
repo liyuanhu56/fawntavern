@@ -29,6 +29,7 @@ internal enum class ChatDestination {
     WebSearch,
     Tts,
     Regex,
+    Memory,
 }
 
 private val ChatNavigationSaver = listSaver<SnapshotStateList<ChatDestination>, String>(

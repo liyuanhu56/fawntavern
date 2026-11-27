@@ -4,6 +4,7 @@ import android.content.Context
 import me.rerere.fawntavern.R
 import me.rerere.fawntavern.data.settings.PromptLogStore
 import me.rerere.fawntavern.di.AppContainer
+import me.rerere.fawntavern.data.memory.MemoryStore
 import me.rerere.fawntavern.domain.PromptLog
 import me.rerere.fawntavern.extension.BuiltinExtensions
 
@@ -37,6 +38,7 @@ internal fun createChatFeatureDependencies(
             texts = AndroidChatTextProvider(appContext),
             initialize = {
                 BuiltinExtensions.registerAll()
+                MemoryStore.init(appContext)
                 PromptLog.enabled = PromptLogStore.isEnabled(appContext)
             },
         ),

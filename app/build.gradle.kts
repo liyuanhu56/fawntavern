@@ -111,6 +111,7 @@ dependencies {
     implementation(project(":domain:generation"))
     implementation(project(":domain:chat"))
     implementation(project(":data:chat"))
+    implementation(project(":data:memory"))
     implementation(project(":data:backup"))
     implementation(project(":data:resources"))
     implementation(project(":data:generation"))

@@ -1,5 +1,6 @@
 package me.rerere.fawntavern.extension
 
+import me.rerere.fawntavern.extension.builtin.MemoryExtension
 import me.rerere.fawntavern.extension.builtin.QuickReplyExtension
 import me.rerere.fawntavern.extension.builtin.SummarizeExtension
 
@@ -8,5 +9,6 @@ object BuiltinExtensions {
     fun registerAll() {
         ExtensionHost.register(SummarizeExtension)
         ExtensionHost.register(QuickReplyExtension)
+        ExtensionHost.register(MemoryExtension)
     }
 }

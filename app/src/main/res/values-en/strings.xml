@@ -629,6 +629,31 @@
 
     <!-- Extensions -->
     <string name="extensions">Extensions</string>
+    <string name="memory_title">Memory & RAG</string>
+    <string name="memory_enable">Enable memory recall</string>
+    <string name="memory_auto_extract">Extract memories after each generation</string>
+    <string name="memory_char_scope">Restrict recall to this character plus global memories</string>
+    <string name="memory_logging">Log recalled memories</string>
+    <string name="memory_rag_limit">Memories injected per turn</string>
+    <string name="memory_token_budget">Injection token budget</string>
+    <string name="memory_threshold">Similarity threshold</string>
+    <string name="memory_half_life">Episodic half-life (days)</string>
+    <string name="memory_embedding_enable">Enable semantic recall (needs an embedding model)</string>
+    <string name="memory_embedding_model">Embedding model</string>
+    <string name="memory_extraction_model">Extraction model (blank = follow current chat model)</string>
+    <string name="memory_section_recall">Recall</string>
+    <string name="memory_section_extract">Extraction</string>
+    <string name="memory_section_vector">Semantic channel</string>
+    <string name="memory_section_library">Library</string>
+    <string name="memory_library_empty">No memories yet. Once enabled, FACT and EPISODIC memories are extracted after each generation.</string>
+    <string name="memory_pin">Pin</string>
+    <string name="memory_unpin">Unpin</string>
+    <string name="memory_delete">Delete</string>
+    <string name="memory_clear">Clear all memories</string>
+    <string name="memory_global">Global</string>
+    <string name="memory_fact">Fact</string>
+    <string name="memory_episodic">Episodic</string>
+    <string name="memory_cache_note">Recalled memories are injected before the last USER message, so the prompt prefix stays byte-identical and keeps hitting the cache.</string>
     <string name="extension_no_description">No description</string>
     <string name="plugin_install">Install plugin</string>
     <string name="plugin_install_github">Install from GitHub</string>

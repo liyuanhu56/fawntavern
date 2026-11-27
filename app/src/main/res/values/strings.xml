@@ -627,6 +627,31 @@
 
     <!-- Extensions -->
     <string name="extensions">扩展</string>
+    <string name="memory_title">记忆与 RAG</string>
+    <string name="memory_enable">启用记忆检索</string>
+    <string name="memory_auto_extract">生成结束后自动抽取记忆</string>
+    <string name="memory_char_scope">只检索当前角色的记忆与全局记忆</string>
+    <string name="memory_logging">输出召回日志</string>
+    <string name="memory_rag_limit">每轮最多注入条数</string>
+    <string name="memory_token_budget">注入的 token 预算</string>
+    <string name="memory_threshold">相似度阈值</string>
+    <string name="memory_half_life">情节记忆衰减半衰期（天）</string>
+    <string name="memory_embedding_enable">启用语义检索（需要 embedding 模型）</string>
+    <string name="memory_embedding_model">Embedding 模型</string>
+    <string name="memory_extraction_model">抽取用模型（留空跟随当前会话）</string>
+    <string name="memory_section_recall">检索</string>
+    <string name="memory_section_extract">抽取</string>
+    <string name="memory_section_vector">语义通道</string>
+    <string name="memory_section_library">记忆库</string>
+    <string name="memory_library_empty">还没有记忆。开启后，每轮生成结束会自动抽取 FACT（事实）与 EPISODIC（情节）两类记忆。</string>
+    <string name="memory_pin">钉住</string>
+    <string name="memory_unpin">取消钉住</string>
+    <string name="memory_delete">删除</string>
+    <string name="memory_clear">清空全部记忆</string>
+    <string name="memory_global">全局</string>
+    <string name="memory_fact">事实</string>
+    <string name="memory_episodic">情节</string>
+    <string name="memory_cache_note">召回块注入在最后一条 USER 消息之前，前缀字节不变，提示缓存可全程命中。</string>
     <string name="extension_no_description">暂无描述</string>
     <string name="plugin_install">安装插件</string>
     <string name="plugin_install_github">从 GitHub 安装</string>

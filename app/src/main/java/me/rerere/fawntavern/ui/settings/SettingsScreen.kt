@@ -49,6 +49,7 @@ import com.composables.icons.lucide.Package
 import com.composables.icons.lucide.Puzzle
 import com.composables.icons.lucide.ScrollText
 import com.composables.icons.lucide.Earth
+import com.composables.icons.lucide.Brain
 import com.composables.icons.lucide.FileTerminal
 import com.composables.icons.lucide.Settings2
 import com.composables.icons.lucide.Smile
@@ -80,6 +81,7 @@ fun SettingsScreen(
     onNavigateToWebSearch: () -> Unit = {},
     onNavigateToTts: () -> Unit = {},
     onNavigateToRegex: () -> Unit = {},
+    onNavigateToMemory: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -268,6 +270,10 @@ fun SettingsScreen(
                 { Icon(Lucide.Puzzle, null, Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 stringResource(R.string.extensions), onClick = onNavigateToExtensions)
+            SettingsRow(
+                { Icon(Lucide.Brain, null, Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                stringResource(R.string.memory_title), onClick = onNavigateToMemory)
             SettingsRow(
                 { Icon(Lucide.Database, null, Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant) },

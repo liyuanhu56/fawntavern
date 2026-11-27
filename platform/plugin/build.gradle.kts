@@ -23,6 +23,7 @@ dependencies {
     api(project(":core:extension"))
     implementation(project(":core:diagnostics"))
     implementation(project(":core:model"))
+    implementation(project(":data:memory"))
     implementation(project(":core:network"))
     implementation(project(":domain:generation"))
     implementation(libs.androidx.core.ktx)

@@ -13,6 +13,7 @@ import me.rerere.fawntavern.ui.settings.DataManagementScreen
 import me.rerere.fawntavern.ui.settings.DefaultModelPage
 import me.rerere.fawntavern.ui.settings.FontSizeScreen
 import me.rerere.fawntavern.ui.settings.LogsScreen
+import me.rerere.fawntavern.ui.settings.MemoryScreen
 import me.rerere.fawntavern.ui.settings.PreferencesScreen
 import me.rerere.fawntavern.ui.settings.PromptLogScreen
 import me.rerere.fawntavern.ui.settings.CrashReportScreen
@@ -135,6 +136,7 @@ internal fun ChatDestinationHost(
                 onNavigateToWebSearch = { onNavigate(ChatDestination.WebSearch) },
                 onNavigateToTts = { onNavigate(ChatDestination.Tts) },
                 onNavigateToRegex = { onNavigate(ChatDestination.Regex) },
+                onNavigateToMemory = { onNavigate(ChatDestination.Memory) },
                 onNavigateToAbout = { onNavigate(ChatDestination.About) },
             )
         }
@@ -153,6 +155,7 @@ internal fun ChatDestinationHost(
             })
         }
         ChatDestination.Tts -> { TtsConfigScreen(onBack = onBack) }
+        ChatDestination.Memory -> { MemoryScreen(onBack = onBack) }
         ChatDestination.Regex -> {
             RegexListScreen(onBack = {
                 onBack()

@@ -34,8 +34,9 @@ object SummarizeExtension : Extension, PromptContributor, GenerationLifecycle {
     override val info = ExtensionInfo(
         id = ID,
         name = "Summarize",
-        description = "把较早的对话滚动压缩成摘要并注入提示，缓解长对话超出上下文。",
-        defaultEnabled = false,
+        description = "把较早的对话滚动压缩成摘要并注入提示（三层记忆的第三层，与 Memory RAG 搭配使用）。",
+        // 与 Memory 扩展同为三层记忆的一环，默认启用
+        defaultEnabled = true,
     )
 
     // ── 会话级状态：当前摘要 + 已折叠到的消息水位（extState[ID]） ──
