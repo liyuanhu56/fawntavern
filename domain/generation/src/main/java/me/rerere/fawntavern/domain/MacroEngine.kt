@@ -9,6 +9,43 @@ import kotlin.random.Random
 import me.rerere.fawntavern.data.character.CharacterCard
 import me.rerere.fawntavern.data.chat.ChatMessage
 
+/**
+ * 缓存友好的时间桶（顶层纯函数）：把时刻向下取整到 [minutes] 的整数倍。
+ * minutes <= 1 时原样返回 = 旧行为（逐秒）。
+ */
+internal fun buckered(at: ZonedDateTime, minutes: Int): ZonedDateTime {
+    if (minutes <= 1) return at
+    val floored = (at.minute / minutes) * minutes
+    return at.withMinute(floored).withSecond(0).withNano(0)
+}
+
+/** FNV-1a：random/roll 稳定化的哈希基底。 */
+internal fun fnv1a(key: String): ULong {
+    var hash = 0xcbf29ce484222325UL
+    key.encodeToByteArray().forEach { byte ->
+        hash = (hash xor byte.toUByte().toULong()) * 0x100000001b3UL
+    }
+    return hash
+}
+
+/**
+ * stableRandom 开启时的骰子：由 会话 + 盐 + 表达式 决定结果，
+ * 同一文本位置永远同一结果（缓存友好的 random/roll）。
+ */
+internal fun stableRoll(sessionId: String, pickSalt: Int, expression: String): String {
+    val trimmed = expression.trim()
+    fun indexOf(size: Int): Int =
+        (fnv1a("$sessionId|$pickSalt|roll|$trimmed") % size.toUInt().toULong()).toInt()
+    val match = Regex("(?i)^(\\d*)d(\\d+)([+-]\\d+)?$").matchEntire(trimmed)
+        ?: return trimmed.toIntOrNull()?.takeIf { it > 0 }
+            ?.let { (indexOf(it) + 1).toString() }.orEmpty()
+    val count = match.groupValues[1].toIntOrNull() ?: 1
+    val sides = match.groupValues[2].toIntOrNull() ?: return ""
+    val modifier = match.groupValues[3].toIntOrNull() ?: 0
+    if (count !in 1..100 || sides !in 1..1_000_000) return ""
+    return ((1..count).sumOf { indexOf(sides) + 1 } + modifier).toString()
+}
+
 /** All dynamic data visible to macros during one render pass. */
 data class MacroContext(
     val charName: String = "",
@@ -551,12 +588,12 @@ internal object MacroEngine {
         },
         MacroDefinition("time", "Current local time", listOf(MacroParameter("utcOffset", true))) { call ->
             val at = call.args.firstOrNull()?.let { parseUtcOffset(it) } ?: now
-            buckered(at).format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
+            buckered(at, timeBucketMinutes).format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
         },
-        value("date", "Current local date") { buckered(now).format(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())) },
-        value("weekday", "Current weekday") { buckered(now).format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())) },
-        value("isotime", "Current time in HH:mm format") { buckered(now).format(DateTimeFormatter.ofPattern("HH:mm")) },
-        value("isodate", "Current date in ISO format") { buckered(now).format(DateTimeFormatter.ISO_LOCAL_DATE) },
+        value("date", "Current local date") { buckered(now, timeBucketMinutes).format(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())) },
+        value("weekday", "Current weekday") { buckered(now, timeBucketMinutes).format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())) },
+        value("isotime", "Current time in HH:mm format") { buckered(now, timeBucketMinutes).format(DateTimeFormatter.ofPattern("HH:mm")) },
+        value("isodate", "Current date in ISO format") { buckered(now, timeBucketMinutes).format(DateTimeFormatter.ISO_LOCAL_DATE) },
         MacroDefinition("datetimeformat", "Format the current date and time", listOf(MacroParameter("format"))) { call ->
             val pattern = call.args.firstOrNull().orEmpty().replace("YYYY", "yyyy").replace("DD", "dd")
             runCatching { now.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault())) }.getOrDefault("")
@@ -570,7 +607,8 @@ internal object MacroEngine {
             if (call.args.isEmpty()) "" else call.args[stableIndex(call, call.args.size)]
         },
         MacroDefinition("roll", "Roll a dice expression", listOf(MacroParameter("expression"))) { call ->
-            if (stableRandom) rollsStably(call.args.firstOrNull().orEmpty()) else roll(call.args.firstOrNull().orEmpty())
+            if (stableRandom) stableRoll(context.sessionId, context.pickSalt, call.args.firstOrNull().orEmpty())
+            else roll(call.args.firstOrNull().orEmpty())
         },
     )
 
@@ -725,40 +763,6 @@ internal class MacroRuntime(
         return runCatching { context.now.withZoneSameInstant(java.time.ZoneOffset.ofTotalSeconds(total * 60)) }.getOrNull()
     }
 
-    /**
-     * 时间桶：把当前时刻向下取整到 [MacroContext.timeBucketMinutes] 的整数倍。
-     * 粒度 > 0 时，同一窗口内的多次渲染拿到同一个字符串，前缀字节稳定（缓存友好）。
-     * 粒度 = 0（默认）时原样返回，行为与旧版一致。
-     */
-    fun buckered(at: ZonedDateTime): ZonedDateTime {
-        val minutes = timeBucketMinutes
-        if (minutes <= 1) return at
-        val floored = (at.minute / minutes) * minutes
-        return at.withMinute(floored).withSecond(0).withNano(0)
-    }
-
-    /** stableRandom 开时用 stableIndex 决定骰子面数，同位置同结果（缓存友好）。 */
-    fun rollsStably(expression: String): String {
-        val match = Regex("(?i)^(\\d*)d(\\d+)([+-]\\d+)?$").matchEntire(expression.trim())
-            ?: return expression.trim().toIntOrNull()?.takeIf { it > 0 }
-                ?.let { (stableIndexOf(expression, it)) + 1 }.toString().orEmpty()
-        val count = match.groupValues[1].toIntOrNull() ?: 1
-        val sides = match.groupValues[2].toIntOrNull() ?: return ""
-        val modifier = match.groupValues[3].toIntOrNull() ?: 0
-        if (count !in 1..100 || sides !in 1..1_000_000) return ""
-        return ((1..count).sumOf { stableIndexOf(expression, sides) + 1 } + modifier).toString()
-    }
-
-    private fun stableIndexOf(expression: String, size: Int): Int =
-        (fnv1a("${'$'}{context.sessionId}|${'$'}{context.pickSalt}|roll|$expression") % size.toUInt().toULong()).toInt()
-
-    private fun fnv1a(key: String): ULong {
-        var hash = 0xcbf29ce484222325UL
-        key.encodeToByteArray().forEach { byte ->
-            hash = (hash xor byte.toUByte().toULong()) * 0x100000001b3UL
-        }
-        return hash
-    }
 
     fun stableIndex(call: MacroInvocation, size: Int): Int {
         var hash = 0xcbf29ce484222325UL
