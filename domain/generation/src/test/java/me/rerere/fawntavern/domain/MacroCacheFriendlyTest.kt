@@ -9,8 +9,11 @@ import org.junit.Test
 
 /**
  * 缓存友好宏（移植自 rikkahub 的 cacheFriendlyTimeMacros / cacheFriendlyRandomMacros）：
- * 时间走时间桶、random/roll 按会话+位置取稳定值。目的只有一个 —— 前缀字节稳定，
+ * 时间走时间桶、random/roll 按 会话+盐+位置 取稳定值。目的只有一个 —— 前缀字节稳定，
  * 让 provider 侧的 prompt cache 每轮都命中。
+ *
+ * 注意 stable random 的语义：同一轮（同 sessionId + 同 pickSalt + 同位置）必然同结果；
+ * pickSalt 随重生成版本数变化 —— 这是 [pick] 宏的原生语义，random/roll 与之对齐。
  */
 class MacroCacheFriendlyTest {
 
@@ -71,7 +74,7 @@ class MacroCacheFriendlyTest {
     @Test
     fun `bucket zero keeps the old second level behaviour`() {
         val ctx = context(timeBucketMinutes = 0)
-        // 桶关闭：秒级真实时间原样输出（仍是 14:05，因为 now 的秒位只在桶关闭时才生效）
+        // 桶关闭：秒级真实时间原样输出
         assertEquals("14:05", MacroEngine.render("{{time}}", ctx))
     }
 
@@ -85,21 +88,22 @@ class MacroCacheFriendlyTest {
     // ── random / roll 稳定化 ──
 
     @Test
-    fun `stable random returns the same choice every turn`() {
+    fun `stable random returns the same choice for the same position`() {
         val ctx = context(stableRandom = true)
+        // 同上下文重复渲染（同会话/同盐/同位置）→ 同一结果
         val first = MacroEngine.render("{{random::rain::snow::wind}}", ctx)
-        val second = MacroEngine.render("{{random::rain::snow::wind}}", ctx.copy(pickSalt = 1))
+        val second = MacroEngine.render("{{random::rain::snow::wind}}", ctx)
         assertEquals(first, second)
         assertTrue(first in listOf("rain", "snow", "wind"))
     }
 
     @Test
     fun `unstable random keeps the old re-roll behaviour`() {
-        val plain = context(stableRandom = false, pickSalt = 0)
-        val salted = plain.copy(pickSalt = 999)
-        // 两个不同的 Salt 下，Random(7) 序列不同，结果可能不同（不强制，只验证不抛错且合法）
+        val plain = context(stableRandom = false)
         assertTrue(MacroEngine.render("{{random::a::b::c}}", plain) in listOf("a", "b", "c"))
-        assertTrue(MacroEngine.render("{{random::a::b::c}}", salted) in listOf("a", "b", "c"))
+        assertTrue(
+            MacroEngine.render("{{random::a::b::c}}", plain.copy(pickSalt = 999)) in listOf("a", "b", "c")
+        )
     }
 
     @Test
@@ -110,13 +114,13 @@ class MacroCacheFriendlyTest {
     }
 
     @Test
-    fun `stable roll is identical across turns and sessions differ`() {
+    fun `stable roll repeats within a turn and differs across sessions`() {
         val ctx = context(stableRandom = true)
         val a = MacroEngine.render("{{roll:1d20}}", ctx)
-        val b = MacroEngine.render("{{roll:1d20}}", ctx.copy(pickSalt = 4))
-        assertEquals(a, b)
+        val b = MacroEngine.render("{{roll:1d20}}", ctx)
+        assertEquals("same turn same position -> same value", a, b)
         val other = MacroEngine.render("{{roll:1d20}}", ctx.copy(sessionId = "session-2"))
-        assertNotEquals(a, other)
+        assertNotEquals("different session -> different roll", a, other)
     }
 
     @Test
@@ -129,11 +133,12 @@ class MacroCacheFriendlyTest {
     }
 
     @Test
-    fun `pick is already stable and untouched by the switch`() {
+    fun `pick follows its own pickSalt semantics`() {
         val ctx = context(stableRandom = true)
-        assertEquals(
-            MacroEngine.render("{{pick::x::y::z}}", ctx),
-            MacroEngine.render("{{pick::x::y::z}}", ctx.copy(pickSalt = 3)),
-        )
+        val base = MacroEngine.render("{{pick::x::y::z}}", ctx)
+        // pick 与 random/roll 一致：同盐同结果
+        assertEquals(base, MacroEngine.render("{{pick::x::y::z}}", ctx))
+        // 换盐（重生成）结果可能不同 —— 但必须仍在参数集合内
+        assertTrue(MacroEngine.render("{{pick::x::y::z}}", ctx.copy(pickSalt = 3)) in listOf("x", "y", "z"))
     }
 }

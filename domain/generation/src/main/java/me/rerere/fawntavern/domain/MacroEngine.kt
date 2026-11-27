@@ -32,10 +32,10 @@ internal fun fnv1a(key: String): ULong {
  * stableRandom 开启时的骰子：由 会话 + 盐 + 表达式 决定结果，
  * 同一文本位置永远同一结果（缓存友好的 random/roll）。
  */
-internal fun stableRoll(sessionId: String, pickSalt: Int, expression: String): String {
+internal fun stableRoll(sessionId: String, pickSalt: Int, sourceOffset: Int, expression: String): String {
     val trimmed = expression.trim()
     fun indexOf(size: Int): Int =
-        (fnv1a("$sessionId|$pickSalt|roll|$trimmed") % size.toUInt().toULong()).toInt()
+        (fnv1a("$sessionId|$pickSalt|$sourceOffset|roll|$trimmed") % size.toUInt().toULong()).toInt()
     val match = Regex("(?i)^(\\d*)d(\\d+)([+-]\\d+)?$").matchEntire(trimmed)
         ?: return trimmed.toIntOrNull()?.takeIf { it > 0 }
             ?.let { (indexOf(it) + 1).toString() }.orEmpty()
@@ -607,7 +607,7 @@ internal object MacroEngine {
             if (call.args.isEmpty()) "" else call.args[stableIndex(call, call.args.size)]
         },
         MacroDefinition("roll", "Roll a dice expression", listOf(MacroParameter("expression"))) { call ->
-            if (stableRandom) stableRoll(context.sessionId, context.pickSalt, call.args.firstOrNull().orEmpty())
+            if (stableRandom) stableRoll(context.sessionId, context.pickSalt, call.sourceOffset, call.args.firstOrNull().orEmpty())
             else roll(call.args.firstOrNull().orEmpty())
         },
     )
