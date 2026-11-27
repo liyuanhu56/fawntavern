@@ -70,8 +70,8 @@ class MemoryExtractorTest {
             limit = 2,
         )
         assertEquals(2, items.size)
-        assertTrue("whitespace collapsed") { items[0].content == "用户 喜欢 下雨天" }
-        assertTrue("length capped") { items[1].content.length <= 240 }
+        assertEquals("用户 喜欢 下雨天", items[0].content)
+        assertTrue(items[1].content.length <= 240)
     }
 
     @Test
