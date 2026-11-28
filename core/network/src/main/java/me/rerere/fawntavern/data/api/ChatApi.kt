@@ -88,7 +88,7 @@ object ChatApi {
      * 认证库降级、配额耗尽之类不在本职责内 —— 前者等 1 秒通常也过，后者重发也没用。
      */
     private fun retryAfterMs(error: ApiRequestException): Long? {
-        val text = error.cause.message ?: error.message ?: return null
+        val text = error.cause?.message ?: error.message ?: return null
         val limited = text.contains("overloaded", true) || text.contains("rate limit", true) ||
             text.contains("429") || text.contains("503")
         if (!limited) return null
