@@ -52,16 +52,49 @@ object ChatApi {
             }
         }
         try {
-            adapterFor(provider.type).stream(
-                provider, model, messages, params, tools, onDelta, stopped,
-                onCall = { callRef.set(it) },
-            )
-        } catch (e: IOException) {
-            // Call.cancel() 导致的读中断归一为 Stopped；真实网络错误原样抛出
-            if (isCancelled()) throw Stopped() else throw e
+            // 瞬时拥塞（503 认证降级 / 429 限速）最多补发一次：这类错误等 1 秒基本就过，
+            // 但重发本身也花钱，多试无益。
+            var retried = false
+            lateinit var result: StreamEnd
+            do {
+                try {
+                    result = adapterFor(provider.type).stream(
+                        provider, model, messages, params, tools, onDelta, stopped,
+                        onCall = { callRef.set(it) },
+                    )
+                    break
+                } catch (error: ApiRequestException) {
+                    val retryMs = if (retried) null else retryAfterMs(error)
+                    if (retryMs == null) throw error
+                    retried = true
+                    stopped()
+                    delay(retryMs)
+                }
+                catch (e: IOException) {
+                    // Call.cancel() 导致的读中断归一为 Stopped；真实网络错误原样抛出
+                    if (isCancelled()) throw Stopped() else throw e
+                }
+            } while (true)
+            result
         } finally {
             watcher.cancel()
         }
+    }
+
+    /**
+     * 瞬时拥塞的重试窗口（毫秒）；不需要重试返回 null。
+     *
+     * 只处理服务商明确说的"等一会儿"：带 retry_after 的按它等，否则按 1 秒兜底。
+     * 认证库降级、配额耗尽之类不在本职责内 —— 前者等 1 秒通常也过，后者重发也没用。
+     */
+    private fun retryAfterMs(error: ApiRequestException): Long? {
+        val text = error.cause.message ?: error.message ?: return null
+        val limited = text.contains("overloaded", true) || text.contains("rate limit", true) ||
+            text.contains("429") || text.contains("503")
+        if (!limited) return null
+        val seconds = Regex("(?i)retry_after\\D*(\\d+)")
+            .find(text)?.groupValues?.get(1)?.toIntOrNull()
+        return (seconds?.takeIf { it in 1..30 } ?: 1) * 1000L
     }
 
     private fun adapterFor(type: String): ProviderAdapter = when (type) {

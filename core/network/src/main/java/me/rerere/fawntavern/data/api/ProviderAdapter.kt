@@ -9,11 +9,28 @@ class ApiRequestException(
     cause: Exception,
 ) : Exception(cause.message, cause)
 
+/**
+ * 实际请求的诊断快照。
+ *
+ * body 会在入库前截断（见 [truncateBody]）：SQLite 的 CursorWindow 单行上限约 2MB，
+ * 而大角色卡 + 世界书 + 记忆 + 长历史的请求体动辄几十万字符，不截断会让
+ * "保存这条消息"本身抛 Row too big —— 一次请求失败连带丢掉整条会话行。
+ */
 internal fun requestSnapshot(endpoint: String, body: JSONObject): ApiRequestSnapshot =
     ApiRequestSnapshot(
         endpoint = redactEndpointSecrets(endpoint),
-        body = sanitizeRequestJson(body).toString(),
+        body = truncateBody(sanitizeRequestJson(body).toString()),
     )
+
+/** 快照正文上限：足够看清结构与失败原因，又不至于撑爆单行。 */
+private const val SNAPSHOT_MAX_CHARS = 60_000
+
+private fun truncateBody(body: String): String =
+    if (body.length <= SNAPSHOT_MAX_CHARS) {
+        body
+    } else {
+        body.take(SNAPSHOT_MAX_CHARS) + "\n…[已截断，原始长度 ${body.length} 字符]"
+    }
 
 internal fun <T> captureRequestFailure(
     snapshot: ApiRequestSnapshot,
