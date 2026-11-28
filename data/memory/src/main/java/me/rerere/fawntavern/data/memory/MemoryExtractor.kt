@@ -83,16 +83,38 @@ object MemoryExtractor {
             text = text.removePrefix("```json").removePrefix("```").trim()
             if (text.endsWith("```")) text = text.dropLast(3).trim()
         }
-        val start = text.indexOf('{')
-        val startArr = text.indexOf('[')
-        val from = when {
-            start < 0 && startArr < 0 -> return null
-            start < 0 -> startArr
-            startArr < 0 -> start
-            else -> minOf(start, startArr)
+        // 顶层是数组：取到与之配对的右方括号（lastIndexOf 会被嵌套结构截断）
+        if (text.startsWith("[")) {
+            return bracketSlice(text, '[', ']')
         }
-        val end = maxOf(text.lastIndexOf('}'), text.lastIndexOf(']'))
-        if (end <= from) return null
-        return text.substring(from, end + 1)
+        val objStart = text.indexOf('{')
+        if (objStart < 0) return null
+        return bracketSlice(text.substring(objStart), '{', '}')
+    }
+
+    /** 从 [text] 开头取到与首个 open 配对的 close（含两端）。 */
+    private fun bracketSlice(text: String, open: Char, close: Char): String? {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        text.forEachIndexed { index, c ->
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+                return@forEachIndexed
+            }
+            when (c) {
+                '"' -> inString = true
+                open -> depth++
+                close -> {
+                    depth--
+                    if (depth == 0) return text.substring(0, index + 1)
+                }
+            }
+        }
+        return null
     }
 }

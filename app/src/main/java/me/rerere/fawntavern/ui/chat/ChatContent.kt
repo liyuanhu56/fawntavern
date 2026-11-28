@@ -382,6 +382,18 @@ internal fun ChatContent(
                 val msgs = remember(pagedBase, overlays, allowOverlayAppend) {
                     mergeMessageWindow(pagedBase, overlays, allowOverlayAppend)
                 }
+
+                // 「想起」：这一轮从记忆库里召回的条目。召回时 MemoryStore 会更新
+                // 条目的 lastUsedAt，所以"最近 90 秒内被召回的"就是本轮想起的东西。
+                // 会话消息数变化（= 又生成了一轮）时重新查一次。
+                // 状态必须在 LazyColumn 之外：LazyListScope 不是 @Composable 上下文。
+                var recallTags by remember { mutableStateOf(emptyList<MemoryRecord>()) }
+                val recallCharKey = conversation.current?.charFile.orEmpty()
+                val recallMsgCount = msgs.size
+                LaunchedEffect(recallCharKey, recallMsgCount) {
+                    recallTags = MemoryStore.recentlyRecalled(charKey = recallCharKey)
+                }
+                val lastAiIndex = remember(msgs) { msgs.indexOfLast { it.role == "assistant" } }
                 val waitingForInitialMessagePage =
                     lazyMessages.itemCount == 0 && pagedBase.isEmpty() &&
                         ((conversation.current?.totalMessageCount ?: 0) > 0 ||
@@ -527,18 +539,6 @@ internal fun ChatContent(
                                     )
                                 }
                             }
-                            // 「想起」：这一轮从记忆库里召回的条目。召回时 MemoryStore 会更新
-                            // 条目的 lastUsedAt，所以"最近 90 秒内被召回的"就是本轮想起的东西。
-                            // 会话消息数变化（= 又生成了一轮）时重新查一次。
-                            var recallTags by remember { mutableStateOf(emptyList<MemoryRecord>()) }
-                            val charKey = conversation.current?.charFile.orEmpty()
-                            val msgCount = msgs.size
-                            LaunchedEffect(charKey, msgCount) {
-                                recallTags = MemoryStore.recentlyRecalled(charKey = charKey)
-                            }
-                            val lastAiIndex = remember(msgs) {
-                                msgs.indexOfLast { it.role == "assistant" }
-                            }
                             itemsIndexed(msgs, key = { _, msg -> msg.ts }) { i, msg ->
                                 // 触发分页按需加载：访问对应下标即向 Paging 登记位置，滚到边缘时预取相邻页。
                                 // msgs 与已加载分页共享下标（enablePlaceholders=false，itemCount 即已加载数）。
@@ -546,7 +546,7 @@ internal fun ChatContent(
                                 if (i == lastAiIndex && recallTags.isNotEmpty()) {
                                     RecallLine(
                                         tags = recallTags.map { it.preview(18) },
-                                        onOpenMemory = { onNavigate(ChatDestination.Memory) },
+                                        onOpenMemory = { nav.add(ChatDestination.Memory) },
                                     )
                                 }
                                 if (msg.role == "user") {

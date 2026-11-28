@@ -20,7 +20,7 @@ internal class HostServices(
     private val chatRepository: ChatDataRepository,
     private val modelPreference: (ExtensionModelPurpose) -> String?,
     /** 当前会话关联的世界书条目摘要（每行一条），供 AI 判断激活方式。 */
-    private val worldBookBriefs: () -> List<String> = { emptyList() },
+    private val worldBookBriefs: suspend () -> List<String> = { emptyList() },
 ) : ExtensionServices {
 
     override suspend fun callModel(messages: List<ApiMessage>, params: GenParams?, modelId: String?): String {

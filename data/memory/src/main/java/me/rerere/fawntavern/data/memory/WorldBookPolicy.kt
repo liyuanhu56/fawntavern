@@ -60,10 +60,12 @@ object WorldBookPolicyParser {
         if (raw.isBlank()) return Parsed()
         val text = extractJson(raw) ?: return Parsed(raw = raw)
         return try {
-            val obj = JSONObject(text)
-            val array = obj.optJSONArray("decisions")
-                ?: if (text.trimStart().startsWith("[")) JSONArray(text) else null
-                ?: return Parsed(raw = raw)
+            // 顶层是数组时直接当决策数组；否则找 decisions 字段
+            val array = if (text.trimStart().startsWith("[")) {
+                JSONArray(text)
+            } else {
+                JSONObject(text).optJSONArray("decisions")
+            } ?: return Parsed(raw = raw)
             val out = ArrayList<WorldBookPolicyDecision>()
             for (i in 0 until array.length()) {
                 val o = array.optJSONObject(i) ?: continue
@@ -121,17 +123,39 @@ object WorldBookPolicyParser {
             text = text.removePrefix("```json").removePrefix("```").trim()
             if (text.endsWith("```")) text = text.dropLast(3).trim()
         }
-        val objStart = text.indexOf('{')
-        val arrStart = text.indexOf('[')
-        val from = when {
-            objStart < 0 && arrStart < 0 -> return null
-            objStart < 0 -> arrStart
-            arrStart < 0 -> objStart
-            else -> minOf(objStart, arrStart)
+        // 顶层是数组：取到与之配对的右方括号（不能用 lastIndexOf(']')，会被嵌套数组截断）
+        if (text.startsWith("[")) {
+            return bracketSlice(text, '[', ']')
         }
-        val end = maxOf(text.lastIndexOf('}'), text.lastIndexOf(']'))
-        if (end <= from) return null
-        return text.substring(from, end + 1)
+        val objStart = text.indexOf('{')
+        if (objStart < 0) return null
+        return bracketSlice(text.substring(objStart), '{', '}')
+    }
+
+    /** 从 [text] 开头取到与首个 open 配对的 close（含两端）。 */
+    private fun bracketSlice(text: String, open: Char, close: Char): String? {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        text.forEachIndexed { index, c ->
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+                return@forEachIndexed
+            }
+            when (c) {
+                '"' -> inString = true
+                open -> depth++
+                close -> {
+                    depth--
+                    if (depth == 0) return text.substring(0, index + 1)
+                }
+            }
+        }
+        return null
     }
 }
 

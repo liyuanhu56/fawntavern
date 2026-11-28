@@ -37,12 +37,13 @@ internal fun <T> ResourceEditorRoute(
         SafeLog.warn("ResourceEditor", "route_enter: $name")
     }
     LaunchedEffect(loaded) {
+        val snapshot = loaded
         SafeLog.warn(
             "ResourceEditor",
             "route_state: $name -> " + when {
-                loaded == null -> "loading"
-                loaded.isSuccess -> "success"
-                else -> "failure: " + loaded.exceptionOrNull()?.message
+                snapshot == null -> "loading"
+                snapshot.isSuccess -> "success"
+                else -> "failure: " + snapshot.exceptionOrNull()?.message
             },
         )
     }

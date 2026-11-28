@@ -32,7 +32,7 @@ internal class AndroidExtensionGateway(
         },
         // 当前会话关联的世界书条目摘要：AI 用它判断每条该常驻还是关键词触发
         worldBookBriefs = {
-            val session = sessionId.takeIf { it.isNotBlank() }?.let { chatRepository.get(it) }
+            val session = if (sessionId.isNotBlank()) chatRepository.get(sessionId) else null
             val charFile = session?.charFile.orEmpty()
             if (charFile.isBlank()) return@let emptyList()
             val card = runCatching { CharacterRepository.load(appContext, charFile) }.getOrNull()
