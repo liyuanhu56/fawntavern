@@ -62,6 +62,10 @@ import me.rerere.fawntavern.ui.hooks.ImeLazyListAutoScroller
 import me.rerere.fawntavern.ui.components.Space8
 import me.rerere.fawntavern.ui.components.Space16
 import me.rerere.fawntavern.ui.components.vibrate
+import kotlinx.coroutines.flow.flow
+import androidx.compose.runtime.collectAsState
+import me.rerere.fawntavern.data.memory.MemoryStore
+import me.rerere.fawntavern.data.memory.MemoryRecord
 
 private typealias Screen = ChatDestination
 
@@ -510,10 +514,41 @@ internal fun ChatContent(
                             ),
                             verticalArrangement = Arrangement.spacedBy(Space16)
                         ) {
+                            // 「已压缩上下文」提示条：摘要把较早的对话折叠成剧情存档后，
+                            // 在列表顶部说明压缩了多少轮、存档多长，点开可查看/修改原文。
+                            val compaction = remember(conversation.current?.extState) {
+                                CompactionState.parse(conversation.current?.extState?.get(CompactionState.EXT_ID))
+                            }
+                            if (compaction.hasContent) {
+                                item(key = "compaction-notice") {
+                                    CompactionNotice(
+                                        state = compaction,
+                                        onExpand = { overlayState.compactionArchive = compaction.summary },
+                                    )
+                                }
+                            }
+                            // 「想起」：这一轮从记忆库里召回的条目。召回时 MemoryStore 会更新
+                            // 条目的 lastUsedAt，所以"最近 90 秒内被召回的"就是本轮想起的东西。
+                            // 会话消息数变化（= 又生成了一轮）时重新查一次。
+                            var recallTags by remember { mutableStateOf(emptyList<MemoryRecord>()) }
+                            val charKey = conversation.current?.charFile.orEmpty()
+                            val msgCount = msgs.size
+                            LaunchedEffect(charKey, msgCount) {
+                                recallTags = MemoryStore.recentlyRecalled(charKey = charKey)
+                            }
+                            val lastAiIndex = remember(msgs) {
+                                msgs.indexOfLast { it.role == "assistant" }
+                            }
                             itemsIndexed(msgs, key = { _, msg -> msg.ts }) { i, msg ->
                                 // 触发分页按需加载：访问对应下标即向 Paging 登记位置，滚到边缘时预取相邻页。
                                 // msgs 与已加载分页共享下标（enablePlaceholders=false，itemCount 即已加载数）。
                                 if (usePaging && i < lazyMessages.itemCount) lazyMessages[i]
+                                if (i == lastAiIndex && recallTags.isNotEmpty()) {
+                                    RecallLine(
+                                        tags = recallTags.map { it.preview(18) },
+                                        onOpenMemory = { onNavigate(ChatDestination.Memory) },
+                                    )
+                                }
                                 if (msg.role == "user") {
                                     UserMsg(
                                         name = profile.userName,

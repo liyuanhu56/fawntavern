@@ -23,6 +23,12 @@ data class MemoryRecall(
  * 之后扩展（platform 层）与 UI（app 层）都不必再持有 Context。
  */
 object MemoryStore {
+    /** 「想起」的时间窗：这一轮生成前后 90 秒内被召回的条目都算。 */
+    const val RECALL_WINDOW_MS = 90_000L
+
+    /** 扫描上限：记忆库大时也不会拖慢渲染。 */
+    private const val MAX_RECALL_SCAN = 500
+
     @Volatile
     private var app: Context? = null
 
@@ -72,6 +78,27 @@ object MemoryStore {
     suspend fun clear() = withContext(Dispatchers.IO) { dao().deleteAll() }
 
     suspend fun count(): Int = withContext(Dispatchers.IO) { dao().count() }
+
+    /**
+     * 最近被召回过的条目（按 lastUsedAt 倒序）。
+     *
+     * 召回时 [markUsed] 会更新 lastUsedAt，因此"最近 N 分钟内被召回"就是
+     * 这一轮想起的东西 —— UI 用它渲染「想起」标签行，无需扩展写消息。
+     */
+    suspend fun recentlyRecalled(
+        sinceMs: Long = System.currentTimeMillis() - RECALL_WINDOW_MS,
+        charKey: String = "",
+        limit: Int = 8,
+    ): List<MemoryRecord> = withContext(Dispatchers.IO) {
+        dao().candidates(MAX_RECALL_SCAN)
+            .asSequence()
+            .map { it.toRecord() }
+            .filter { it.lastUsedAt >= sinceMs }
+            .filter { charKey.isBlank() || it.charKey.isEmpty() || it.charKey == charKey }
+            .sortedByDescending { it.lastUsedAt }
+            .take(limit)
+            .toList()
+    }
 
     /** 命中后更新 lastUsedAt/useCount（AI 侧自动维护，不打扰用户）。 */
     suspend fun markUsed(ids: List<Long>) {

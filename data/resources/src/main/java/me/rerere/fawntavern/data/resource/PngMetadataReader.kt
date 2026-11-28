@@ -1,7 +1,7 @@
 package me.rerere.fawntavern.data.resource
 
 import java.io.ByteArrayOutputStream
-import java.util.Base64
+import android.util.Base64
 import java.util.zip.Inflater
 import org.json.JSONObject
 

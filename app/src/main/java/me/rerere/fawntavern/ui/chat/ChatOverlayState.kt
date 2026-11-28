@@ -28,6 +28,8 @@ internal class ChatOverlayState {
     var pendingRegenerate by mutableStateOf<(() -> Unit)?>(null)
     var pendingDeleteCurrentVersion by mutableStateOf<(() -> Unit)?>(null)
     var pendingDeleteAllVersions by mutableStateOf<(() -> Unit)?>(null)
+    /** 「已压缩上下文」提示条点开后展示的剧情存档原文（空 = 不展示） */
+    var compactionArchive by mutableStateOf<String?>(null)
 
     fun confirmRegenerate(required: Boolean, action: () -> Unit) {
         if (required) pendingRegenerate = action else action()

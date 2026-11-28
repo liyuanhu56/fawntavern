@@ -57,6 +57,7 @@ import me.rerere.fawntavern.ui.api.ProviderIcon
 import me.rerere.fawntavern.ui.components.Space8
 import me.rerere.fawntavern.ui.components.Space12
 import me.rerere.fawntavern.ui.components.noRippleClickable
+import com.composables.icons.lucide.Database
 
 /** 消息时间戳的显示格式：xxxx-xx-xx 08:12:04 */
 private fun formatMsgTime(ts: Long): String = try {
@@ -364,6 +365,19 @@ private fun MessageStatsLine(
                 textStyle = textStyle,
                 color = color,
             )
+            // 缓存命中：供应商返回的缓存读 token / 本次输入 token。
+            // 命中率高说明前缀字节稳定（系统提示 / 角色卡 / 世界书没被每轮重算）。
+            if (msg.cachedTokens > 0 && msg.promptTokens > 0) {
+                val ratio = (msg.cachedTokens.toDouble() / msg.promptTokens * 1000).roundToInt() / 10.0
+                MessageStatItem(
+                    icon = Lucide.Database,
+                    contentDescription = stringResource(R.string.cache_hit_rate),
+                    text = stringResource(R.string.cache_hit_fmt, numberFormat.format(msg.cachedTokens), ratio),
+                    iconSize = iconSize,
+                    textStyle = textStyle,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                )
+            }
             MessageStatItem(
                 icon = Lucide.ArrowDownToLine,
                 contentDescription = stringResource(R.string.output_tokens),

@@ -81,6 +81,11 @@ fun MemoryScreen(onBack: () -> Unit) {
                 checked = settings.autoExtract,
                 onChange = { value -> patch { it.copy(autoExtract = value) } },
             )
+            SwitchField(
+                label = stringResource(R.string.memory_extract_on_compact),
+                checked = settings.extractOnCompact,
+                onChange = { value -> patch { it.copy(extractOnCompact = value) } },
+            )
 
             SectionHeader(stringResource(R.string.memory_section_recall))
             NumberField(

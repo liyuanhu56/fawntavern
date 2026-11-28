@@ -627,6 +627,12 @@
 
     <!-- Extensions -->
     <string name="extensions">扩展</string>
+    <string name="compaction_notice_fmt">已压缩上下文：前 %1$d 轮 → %2$d 字剧情存档，之后在新的上下文里接着写。</string>
+    <string name="compaction_view_edit">查看 / 修改</string>
+    <string name="compaction_title">剧情存档</string>
+    <string name="recall_label">✦ 想起</string>
+    <string name="cache_hit_rate">缓存命中</string>
+    <string name="cache_hit_fmt">缓存 %1$s（%2$s%%）</string>
     <string name="memory_title">记忆与 RAG</string>
     <string name="memory_enable">启用记忆检索</string>
     <string name="memory_auto_extract">生成结束后自动抽取记忆</string>
@@ -639,6 +645,7 @@
     <string name="memory_embedding_enable">启用语义检索（需要 embedding 模型）</string>
     <string name="memory_embedding_model">Embedding 模型</string>
     <string name="memory_extraction_model">抽取用模型（留空跟随当前会话）</string>
+    <string name="memory_extract_on_compact">压缩上下文时抽取记忆（关掉则每轮都抽）</string>
     <string name="memory_section_recall">检索</string>
     <string name="memory_section_extract">抽取</string>
     <string name="memory_section_vector">语义通道</string>

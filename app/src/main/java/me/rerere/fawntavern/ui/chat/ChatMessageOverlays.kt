@@ -10,6 +10,13 @@ import me.rerere.fawntavern.domain.GenerationActionGuard
 import me.rerere.fawntavern.ui.components.RenameDialog
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.material3.Text
 
 /** Message menus, text panels and confirmations share one owner, outside the list layout. */
 @Composable
@@ -26,6 +33,25 @@ internal fun ChatMessageOverlays(
     val generation = state.generation
     val resources = LocalResources.current
     with(overlays) {
+        // ── 剧情存档（「已压缩上下文」提示条点开后） ──
+        compactionArchive?.let { archive ->
+            AlertDialog(
+                onDismissRequest = { compactionArchive = null },
+                title = { Text(stringResource(R.string.compaction_title)) },
+                text = {
+                    Text(
+                        text = archive,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { compactionArchive = null }) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                },
+            )
+        }
         // ── 消息操作菜单 ──
         val menuTs = menuTarget?.message?.ts
         // 与渲染一致地取目标：overlay（流式/乐观态）优先，回退到内存会话

@@ -629,6 +629,12 @@
 
     <!-- Extensions -->
     <string name="extensions">Extensions</string>
+    <string name="compaction_notice_fmt">Context compacted: the first %1$d turns → a %2$d-character story archive; the story continues in a fresh context.</string>
+    <string name="compaction_view_edit">View / edit</string>
+    <string name="compaction_title">Story archive</string>
+    <string name="recall_label">✦ Recalled</string>
+    <string name="cache_hit_rate">Cache hit</string>
+    <string name="cache_hit_fmt">Cache %1$s (%2$s%%)</string>
     <string name="memory_title">Memory &amp; RAG</string>
     <string name="memory_enable">Enable memory recall</string>
     <string name="memory_auto_extract">Extract memories after each generation</string>
@@ -641,6 +647,7 @@
     <string name="memory_embedding_enable">Enable semantic recall (needs an embedding model)</string>
     <string name="memory_embedding_model">Embedding model</string>
     <string name="memory_extraction_model">Extraction model (blank = follow current chat model)</string>
+    <string name="memory_extract_on_compact">Extract memories when the context is compacted (off = every turn)</string>
     <string name="memory_section_recall">Recall</string>
     <string name="memory_section_extract">Extraction</string>
     <string name="memory_section_vector">Semantic channel</string>
