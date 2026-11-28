@@ -34,21 +34,27 @@ internal class AndroidExtensionGateway(
         worldBookBriefs = {
             val session = if (sessionId.isNotBlank()) chatRepository.get(sessionId) else null
             val charFile = session?.charFile.orEmpty()
-            if (charFile.isBlank()) return@let emptyList()
-            val card = runCatching { CharacterRepository.load(appContext, charFile) }.getOrNull()
-            val briefs = mutableListOf<String>()
-            card?.enabledWorldBookIds.orEmpty().forEach { id ->
-                val book = runCatching { WorldBookRepository.loadById(appContext, id) }.getOrNull() ?: return@forEach
-                book.entries.values.forEach { entry ->
-                    briefs += buildString {
-                        append("book=").append(book.name)
-                        append(" | entry=").append(entry.comment.ifBlank { entry.id.toString() })
-                        append(" | id=").append(entry.id)
-                        append(" | ").append(if (entry.constant) "constant" else "keys=" + entry.keys.joinToString(","))
+            if (charFile.isBlank()) {
+                emptyList()
+            } else {
+                val card = runCatching { CharacterRepository.load(appContext, charFile) }.getOrNull()
+                val briefs = mutableListOf<String>()
+                card?.enabledWorldBookIds.orEmpty().forEach { id ->
+                    val book = runCatching { WorldBookRepository.loadById(appContext, id) }.getOrNull()
+                        ?: return@forEach
+                    book.entries.values.forEach { entry ->
+                        briefs += buildString {
+                            append("book=").append(book.name)
+                            append(" | entry=").append(entry.comment.ifBlank { entry.id.toString() })
+                            append(" | id=").append(entry.id)
+                            append(" | ").append(
+                                if (entry.constant) "constant" else "keys=" + entry.keys.joinToString(",")
+                            )
+                        }
                     }
                 }
+                briefs
             }
-            briefs
         },
     )
 }

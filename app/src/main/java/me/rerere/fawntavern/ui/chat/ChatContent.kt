@@ -394,6 +394,13 @@ internal fun ChatContent(
                     recallTags = MemoryStore.recentlyRecalled(charKey = recallCharKey)
                 }
                 val lastAiIndex = remember(msgs) { msgs.indexOfLast { it.role == "assistant" } }
+
+                // 「已压缩上下文」提示条的数据：摘要把较早的对话折叠成剧情存档后，
+                // 在列表顶部说明压缩了多少轮、存档多长，点开可查看/修改原文。
+                // 同样必须在 LazyColumn 之外取（LazyListScope 不是 @Composable 上下文）。
+                val compaction = remember(conversation.current?.extState) {
+                    CompactionState.parse(conversation.current?.extState?.get(CompactionState.EXT_ID))
+                }
                 val waitingForInitialMessagePage =
                     lazyMessages.itemCount == 0 && pagedBase.isEmpty() &&
                         ((conversation.current?.totalMessageCount ?: 0) > 0 ||
@@ -526,11 +533,6 @@ internal fun ChatContent(
                             ),
                             verticalArrangement = Arrangement.spacedBy(Space16)
                         ) {
-                            // 「已压缩上下文」提示条：摘要把较早的对话折叠成剧情存档后，
-                            // 在列表顶部说明压缩了多少轮、存档多长，点开可查看/修改原文。
-                            val compaction = remember(conversation.current?.extState) {
-                                CompactionState.parse(conversation.current?.extState?.get(CompactionState.EXT_ID))
-                            }
                             if (compaction.hasContent) {
                                 item(key = "compaction-notice") {
                                     CompactionNotice(
