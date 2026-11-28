@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core:diagnostics"))
     implementation(project(":core:model"))
     implementation(project(":data:memory"))
+    implementation(project(":data:resources"))
     implementation(project(":core:network"))
     implementation(project(":domain:generation"))
     implementation(libs.androidx.core.ktx)

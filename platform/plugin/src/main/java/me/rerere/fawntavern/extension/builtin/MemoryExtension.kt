@@ -61,15 +61,6 @@ object MemoryExtension : Extension, PromptContributor, GenerationLifecycle {
     private fun encodeState(state: State): String =
         JSONObject().put("coveredUpTo", state.coveredUpTo).toString()
 
-    /**
-     * 召回结果单独存一个 extState 键：UI 层直接读它渲染「想起」标签行。
-     * 与抽取水位分开，避免两者互相覆盖。
-     */
-    private const val RECALL_KEY = "recall"
-
-    private fun encodeRecall(tags: List<String>): String =
-        JSONObject().put("tags", org.json.JSONArray(tags)).toString()
-
     /** 摘要扩展的状态：折叠到第几条、当前摘要字数 */
     private data class SummaryState(val covered: Int = 0, val chars: Int = 0)
 
@@ -91,13 +82,8 @@ object MemoryExtension : Extension, PromptContributor, GenerationLifecycle {
             SafeLog.warn(TAG, "recall: ${recall.debug}")
         }
         if (!recall.hasContent) return PromptContribution.EMPTY
-        // 把本轮召回的条目标题写进会话状态，UI 层据此渲染「想起」标签行
-        runCatching {
-            val tags = recall.tags
-            if (tags.isNotEmpty()) {
-                ctx.session.extState[RECALL_KEY] = encodeRecall(tags)
-            }
-        }
+        // 「想起」标签行由 UI 侧读 MemoryStore 的 lastUsedAt 得到（召回时已更新），
+        // 扩展这边不写消息也不写 extState —— PromptContext 的会话状态是不可读的。
         return PromptContribution(
             depthInjections = listOf(
                 ExtDepthPiece(

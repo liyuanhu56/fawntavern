@@ -25,6 +25,21 @@ interface ExtensionServices {
     suspend fun saveExtState(sessionId: String, extId: String, state: String)
 
     fun preferredModel(purpose: ExtensionModelPurpose): String? = null
+
+    /**
+     * 当前会话关联的世界书条目摘要（供 AI 判断该怎么管激活方式）。
+     * 宿主负责收集；扩展只读。
+     */
+    suspend fun worldBookEntries(): List<String> = emptyList()
+
+    /**
+     * 应用世界书激活策略（AI 自主管理世界书）。
+     *
+     * [json] 是决策载荷（见 WorldBookPolicyParser 的格式）。宿主负责把它落到
+     * 具体世界书条目上 —— 扩展不碰存储，也不碰条目正文，只决定"常驻还是关键词"。
+     * 返回 true = 至少有一条决策被应用。
+     */
+    suspend fun applyWorldBookPolicy(json: String): Boolean = false
 }
 
 enum class ExtensionModelPurpose { SUMMARY }

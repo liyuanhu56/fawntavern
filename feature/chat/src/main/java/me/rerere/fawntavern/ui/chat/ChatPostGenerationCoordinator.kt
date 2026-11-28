@@ -26,7 +26,7 @@ class ChatPostGenerationCoordinator(
         onSessionRefreshed: (ChatSession) -> Unit,
     ) {
         scope.launch {
-            val services = extensions.services(apiConfig)
+            val services = extensions.services(apiConfig, session.id)
             var ran = false
             var latest = chatRepository.get(session.id) ?: session
             for (extension in extensions.enabledExtensions()) {
